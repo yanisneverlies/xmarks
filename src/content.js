@@ -249,9 +249,52 @@
   }
 
   // ---------- scraping ----------
+  // Two post layouts exist:
+  //  - classic: article[data-testid="tweet"], everything keyed by data-testid (timeline, old /i/bookmarks)
+  //  - xds (X History page, /i/history, Dec 2026): div[role="article"][data-href="/user/status/id"]
+  //    wrapping article[role="none"], no data-testids; buttons marked with data-engagement-action.
+  const POST_SEL = 'article[data-testid="tweet"], div[role="article"][data-href*="/status/"]';
+  const QUOTE_SEL = 'div[role="link"], [role="article"], [data-href*="/status/"]';
+  const BOOKMARK_BTN_SEL =
+    '[data-testid="bookmark"], [data-testid="removeBookmark"], [data-engagement-action="bookmark"] button';
+
+  function isXdsPost(el) {
+    return !!(el && el.matches && el.matches('div[role="article"][data-href]'));
+  }
+
+  // The post that owns el: the closest post element that isn't a quote nested in another post.
+  function postOf(el) {
+    let p = el && el.closest(POST_SEL);
+    while (p && p.parentElement) {
+      const outer = p.parentElement.closest(POST_SEL);
+      if (!outer) break;
+      p = outer;
+    }
+    return p || null;
+  }
+
+  // Bookmark button state, both layouts. null when el isn't a bookmark button.
+  function bookmarkBtnState(btn) {
+    const tid = btn.getAttribute('data-testid');
+    if (tid === 'bookmark') return false;
+    if (tid === 'removeBookmark') return true;
+    if (btn.closest('[data-engagement-action="bookmark"]')) return btn.getAttribute('aria-pressed') === 'true';
+    return null;
+  }
+
   function insideQuote(el, article) {
-    const q = el.closest('div[role="link"]');
+    const q = el.closest(QUOTE_SEL);
     return !!(q && q !== article && article.contains(q));
+  }
+
+  // X ids are snowflakes: the top bits are ms since 2010-11-04 (Twitter epoch).
+  function snowflakeTime(id) {
+    try {
+      const ms = Number((BigInt(id) >> 22n) + 1288834974657n);
+      return ms > 1288834974657 && ms < Date.now() + 864e5 ? new Date(ms).toISOString() : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   function extractText(el) {
@@ -270,6 +313,10 @@
   }
 
   function findStatusLink(article) {
+    if (isXdsPost(article)) {
+      const m = /^\/([^/?#]+)\/status\/(\d+)/.exec(article.getAttribute('data-href') || '');
+      return m ? { a: null, handle: m[1], id: m[2] } : null;
+    }
     const links = article.querySelectorAll('a[href*="/status/"]');
     for (const a of links) {
       if (!a.querySelector('time')) continue;
@@ -288,9 +335,76 @@
     return '';
   }
 
+  function scrapeXdsArticle(article, link) {
+    const own = (el) => !insideQuote(el, article);
+    const profileHref = '/' + link.handle.toLowerCase();
+    const profileLinks = Array.from(article.querySelectorAll('a[href]')).filter(
+      (a) => own(a) && (a.getAttribute('href') || '').toLowerCase() === profileHref
+    );
+
+    let authorName = '';
+    let authorHandle = '';
+    for (const a of profileLinks) {
+      if (a.querySelector('img')) continue; // avatar link
+      const t = (a.innerText || a.textContent || '').trim();
+      if (!t) continue;
+      if (t.startsWith('@')) {
+        if (!authorHandle) authorHandle = t;
+      } else if (!authorName) authorName = t;
+    }
+    if (!authorHandle) authorHandle = '@' + link.handle;
+
+    let avatarUrl = '';
+    for (const img of article.querySelectorAll('img[src*="pbs.twimg.com/profile_images"]')) {
+      if (!own(img)) continue;
+      avatarUrl = img.src;
+      break;
+    }
+
+    let text = '';
+    for (const t of article.querySelectorAll('div[lang]')) {
+      if (!own(t)) continue;
+      text = extractText(t).trim();
+      break;
+    }
+
+    // Quote markup on this layout hasn't been observed yet; best effort over the nested-post selectors.
+    let quoted = null;
+    for (const q of article.querySelectorAll(QUOTE_SEL)) {
+      if (q === article) continue;
+      const qt = q.querySelector('div[lang]');
+      if (!qt) continue;
+      let qh = firstHandle(q);
+      if (!qh) {
+        const m = /^\/([^/?#]+)\/status\//.exec(q.getAttribute('data-href') || '');
+        if (m) qh = '@' + m[1];
+      }
+      quoted = { authorHandle: qh, text: extractText(qt).trim() };
+      break;
+    }
+
+    return { authorName, authorHandle, avatarUrl, text, quoted, postedAt: snowflakeTime(link.id) };
+  }
+
   function scrapeArticle(article) {
     const link = findStatusLink(article);
     if (!link) return null;
+    if (isXdsPost(article)) {
+      const f = scrapeXdsArticle(article, link);
+      return {
+        id: link.id,
+        url: 'https://x.com/' + link.handle + '/status/' + link.id,
+        authorName: f.authorName,
+        authorHandle: f.authorHandle,
+        avatarUrl: f.avatarUrl,
+        text: f.text,
+        media: scrapeMedia(article),
+        quoted: f.quoted,
+        postedAt: f.postedAt,
+        savedAt: Date.now(),
+        tagIds: [],
+      };
+    }
     const time = link.a.querySelector('time');
     let postedAt = null;
     const dt = time && time.getAttribute('datetime');
@@ -325,6 +439,24 @@
       break;
     }
 
+    const media = scrapeMedia(article);
+
+    return {
+      id: link.id,
+      url: 'https://x.com/' + link.handle + '/status/' + link.id,
+      authorName,
+      authorHandle,
+      avatarUrl,
+      text,
+      media,
+      quoted,
+      postedAt,
+      savedAt: Date.now(),
+      tagIds: [],
+    };
+  }
+
+  function scrapeMedia(article) {
     const media = [];
     const seen = new Set();
     const add = (kind, url) => {
@@ -345,20 +477,7 @@
       if (insideQuote(v, article)) continue;
       add('video', v.getAttribute('poster'));
     }
-
-    return {
-      id: link.id,
-      url: 'https://x.com/' + link.handle + '/status/' + link.id,
-      authorName,
-      authorHandle,
-      avatarUrl,
-      text,
-      media,
-      quoted,
-      postedAt,
-      savedAt: Date.now(),
-      tagIds: [],
-    };
+    return media;
   }
 
   // ---------- picker ----------
@@ -662,9 +781,11 @@
       if (!e.isTrusted) return;
       const t = e.target;
       if (!t || typeof t.closest !== 'function') return;
-      const btn = t.closest('[data-testid="bookmark"],[data-testid="removeBookmark"]');
+      const btn = t.closest(BOOKMARK_BTN_SEL);
       if (!btn) return;
-      const adding = btn.getAttribute('data-testid') === 'bookmark';
+      const state = bookmarkBtnState(btn);
+      if (state === null) return;
+      const adding = !state;
       const xOnly = cache.loaded && cache.xmarksOnly;
       if (adding && xOnly) {
         // X's handler must never see this click: nothing gets bookmarked on X.
@@ -672,7 +793,7 @@
         e.stopImmediatePropagation();
       }
       const rect = btn.getBoundingClientRect();
-      const article = btn.closest('article[data-testid="tweet"]');
+      const article = postOf(btn);
       onBookmarkClick(adding, article, rect, xOnly);
     },
     true
@@ -905,18 +1026,29 @@
     return Math.round(hr / 24) + 'd ago';
   }
 
+  // Classic layout has primaryColumn; the History page (xds layout) has no testids, so fall back to <main>.
   function primaryColumn() {
-    return document.querySelector('[data-testid="primaryColumn"]');
+    return document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main[role="main"], main');
+  }
+
+  // The post's own bookmark button (not one inside a quoted post).
+  function ownBookmarkBtn(post) {
+    for (const b of post.querySelectorAll(BOOKMARK_BTN_SEL)) {
+      if (postOf(b) === post && bookmarkBtnState(b) !== null) return b;
+    }
+    return null;
   }
 
   function primaryArticles() {
     const col = primaryColumn();
-    // Safety filter: only articles with a removeBookmark button (i.e. really in the Bookmarks list).
-    return col
-      ? Array.from(col.querySelectorAll('article[data-testid="tweet"]')).filter((a) =>
-          a.querySelector('[data-testid="removeBookmark"]')
-        )
-      : [];
+    if (!col) return [];
+    // Safety filter: only top-level posts whose own bookmark button says "bookmarked"
+    // (classic removeBookmark, or xds aria-pressed=true). Keeps Likes / other History tabs out.
+    return Array.from(col.querySelectorAll(POST_SEL)).filter((a) => {
+      if (postOf(a) !== a) return false;
+      const b = ownBookmarkBtn(a);
+      return !!(b && bookmarkBtnState(b) === true);
+    });
   }
 
   function isVisible(el) {
@@ -932,7 +1064,8 @@
 
   // ----- route + mount -----
   function checkRoute() {
-    const onRoute = SYNC_PATHS.includes(location.pathname);
+    // Exact match: /i/history is the Bookmarks tab; /i/history/likes etc. are other tabs.
+    const onRoute = SYNC_PATHS.includes(location.pathname.replace(/\/+$/, ''));
     if (!onRoute) syncUi.dismissed = false;
     const want = syncUi.enabled && onRoute && !syncUi.dismissed;
     if (want && !syncUi.panel) mountPanel();
@@ -1122,7 +1255,7 @@
       el.appendChild(btns);
     } else if (v === 'refused') {
       el.appendChild(h('div', 'ptitle', 'Not the Bookmarks list'));
-      el.appendChild(h('div', 'pline', 'This doesn’t look like your Bookmarks list. Open the Bookmarks tab and try again.'));
+      el.appendChild(h('div', 'pline', 'No bookmarked posts found here. Open the Bookmarks tab (History → Bookmarks on newer X) and try again.'));
       const btns = h('div', 'pbtns');
       btns.appendChild(button('OK', '', () => resetToIdle()));
       el.appendChild(btns);
@@ -1462,7 +1595,7 @@
     if (!arts.length) return false;
     const lastBottom = arts[arts.length - 1].getBoundingClientRect().bottom;
     for (const b of col.querySelectorAll('button, [role="button"]')) {
-      if (b.closest('article') || !isVisible(b)) continue;
+      if (b.closest('article, [role="article"]') || !isVisible(b)) continue;
       if (b.getBoundingClientRect().top >= lastBottom - 1) return true;
     }
     return false;
@@ -1562,8 +1695,8 @@
   // Runs inline in the scan step, before scrolling further, for the posts first seen in that step.
   // Target: every scanned post that is confirmed present in xmarks (verified right before clicking).
   function clickRemove(article) {
-    const btn = article.querySelector('[data-testid="removeBookmark"]');
-    if (!btn) return false;
+    const btn = ownBookmarkBtn(article);
+    if (!btn || bookmarkBtnState(btn) !== true) return false;
     btn.click(); // untrusted: our own click listener ignores it
     return true;
   }
