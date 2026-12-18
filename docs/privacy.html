@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>xmarks · Privacy policy</title>
+<meta name="description" content="xmarks keeps your sorted X bookmarks in your browser. No servers, no accounts, no analytics.">
+<style>
+  :root { --bg:#fff; --text:#0f1419; --secondary:#536471; --border:#eff3f4; --card:#f7f9f9; --accent:rgb(29,155,240); }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#000; --text:#e7e9ea; --secondary:#71767b; --border:#2f3336; --card:#16181c; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 600px; margin: 0 auto; padding: 48px 20px 80px; border-left: 1px solid var(--border); border-right: 1px solid var(--border); min-height: 100vh; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 32px; }
+  .brand svg { color: var(--accent); }
+  h1 { font-size: 31px; line-height: 36px; font-weight: 800; margin: 0 0 4px; }
+  .updated { color: var(--secondary); margin: 0 0 28px; }
+  .tldr { background: var(--card); border-radius: 16px; padding: 16px 20px; margin-bottom: 32px; }
+  .tldr strong { display: block; font-size: 20px; margin-bottom: 4px; }
+  h2 { font-size: 20px; line-height: 24px; font-weight: 800; margin: 32px 0 8px; }
+  p, ul { margin: 0 0 12px; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  code { font-size: 14px; background: var(--card); padding: 1px 6px; border-radius: 4px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--secondary); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>
+    xmarks
+  </div>
+
+  <h1>Privacy policy</h1>
+  <p class="updated">Last updated: 7 December 2026</p>
+
+  <div class="tldr">
+    <strong>Short version</strong>
+    Everything xmarks saves stays in your browser. There are no servers, no accounts and no analytics, and the developer never receives any of your data.
+  </div>
+
+  <p>xmarks is a browser extension that lets you sort the posts you bookmark on X (x.com and twitter.com) into categories and browse them in a library page.</p>
+
+  <h2>What xmarks stores</h2>
+  <p>When you bookmark a post on X, xmarks saves these details of that post:</p>
+  <ul>
+    <li>its link</li>
+    <li>the author's name and handle</li>
+    <li>the text</li>
+    <li>links to its images and the author's avatar</li>
+    <li>the date</li>
+  </ul>
+  <p>It also saves the categories you create and your settings.</p>
+
+  <h2>Where it is stored</h2>
+  <p>Everything is kept in your browser's extension storage (<code>storage.local</code>) on your device. Nothing is sent to the developer or to anyone else. xmarks has no servers and no accounts, and it does no tracking or advertising.</p>
+
+  <h2>Network requests</h2>
+  <p>xmarks makes no network requests of its own. The one exception is image previews in the library page, which load from X's image server (<code>pbs.twimg.com</code>), the same server X uses when you browse. You can turn this off with "Load images from X's CDN". With it off, xmarks makes no requests at all.</p>
+  <p>With "Save to xmarks only" turned on, clicking X's bookmark button doesn't send a bookmark request to X at all.</p>
+
+  <h2>Sharing</h2>
+  <p>xmarks does not sell, transfer or share any data. It does not use data for advertising, credit decisions or any purpose unrelated to sorting your bookmarks.</p>
+
+  <h2>Your control</h2>
+  <ul>
+    <li><strong>Export:</strong> "Export JSON" in the library downloads a copy of everything.</li>
+    <li><strong>Delete:</strong> remove a single post or category in the library. Uninstalling the extension deletes all of its data.</li>
+  </ul>
+
+  <h2>Permissions</h2>
+  <ul>
+    <li><strong>storage, unlimitedStorage</strong> let xmarks keep your bookmarks on your device.</li>
+    <li><strong>Access to x.com and twitter.com</strong> lets xmarks notice clicks on X's bookmark button, show the category menu, and add the xmarks link to X's sidebar. It runs on no other sites.</li>
+  </ul>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the date above will change with it. xmarks will never start collecting data without updating this page and asking you first.</p>
+
+  <h2>Contact</h2>
+  <p><a href="mailto:yanisneverlies@gmail.com">yanisneverlies@gmail.com</a></p>
+
+  <footer>xmarks is not affiliated with X Corp.</footer>
+</main>
+</body>
+</html>

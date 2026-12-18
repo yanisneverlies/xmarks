@@ -1,0 +1,7 @@
+# Build output from scripts/package.sh
+dist/
+*.zip
+*.crx
+# Signing keys
+*.pem
+.DS_Store

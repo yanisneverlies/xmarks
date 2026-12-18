@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>xmarks</title>
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+  <div class="layout">
+    <header class="left">
+      <div class="left-inner">
+        <div class="wordmark">
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z" fill="currentColor"/></svg>
+          <span class="word">xmarks</span>
+        </div>
+        <nav id="nav" aria-label="Categories"></nav>
+      </div>
+    </header>
+
+    <main class="center">
+      <div class="sticky">
+        <div class="titlebar">
+          <h1 id="title">All</h1>
+          <div class="sub" id="subtitle"></div>
+        </div>
+        <div class="searchrow">
+          <label class="search">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="search" type="search" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search bookmarks">
+          </label>
+        </div>
+        <div class="tabs" role="tablist" aria-label="View">
+          <button class="tab" id="tab-list" role="tab" type="button" aria-selected="true"><span>List</span></button>
+          <button class="tab" id="tab-grid" role="tab" type="button" aria-selected="false"><span>Grid</span></button>
+        </div>
+      </div>
+      <div id="feed" class="feed list"></div>
+      <div id="sentinel" class="sentinel"></div>
+    </main>
+
+    <aside class="right">
+      <div class="right-inner">
+        <section class="box">
+          <h2>Settings &amp; data</h2>
+
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">Load images from X's CDN</div>
+              <div class="row-desc">Images load from pbs.twimg.com. Off means text-only with zero requests.</div>
+            </div>
+            <label class="switch" aria-label="Load images from X's CDN">
+              <input type="checkbox" id="opt-media">
+            </label>
+          </div>
+
+          <div class="row col">
+            <div class="row-title">Theme</div>
+            <div class="seg" id="theme-seg" role="radiogroup" aria-label="Theme">
+              <button type="button" role="radio" data-pick="auto" aria-checked="false">Auto</button>
+              <button type="button" role="radio" data-pick="light" aria-checked="false">Light</button>
+              <button type="button" role="radio" data-pick="dim" aria-checked="false">Dim</button>
+              <button type="button" role="radio" data-pick="dark" aria-checked="false">Dark</button>
+            </div>
+          </div>
+
+          <div class="row col">
+            <div class="row-title">Backup</div>
+            <div class="btns">
+              <button type="button" class="btn" id="btn-export">Export JSON</button>
+              <button type="button" class="btn" id="btn-import">Import JSON</button>
+              <input type="file" id="file-import" accept="application/json,.json" hidden>
+            </div>
+            <div class="row-desc" id="io-status" role="status"></div>
+          </div>
+
+          <div class="row col">
+            <div class="row-title">Privacy</div>
+            <p class="row-desc">Stored only in this browser. No servers, no analytics, no network requests from xmarks.</p>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+  <script src="src/store.js"></script>
+  <script src="library.js"></script>
+</body>
+</html>
